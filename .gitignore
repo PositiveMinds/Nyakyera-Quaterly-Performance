@@ -6,3 +6,6 @@
 ~$*.ppt
 ~$*.pptx
 .~lock.*
+
+# Claude Code session state
+.claude/
