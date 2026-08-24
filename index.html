@@ -1,0 +1,956 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyakyera Dashboard</title>
+<style id="app-style">
+  :root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6;
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-critical:#d03b3b;
+    --success-text:   #006300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --status-good:    #0ca30c;
+      --status-warning: #fab219;
+      --status-critical:#d03b3b;
+      --success-text:   #0ca30c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-critical:#d03b3b;
+    --success-text:   #0ca30c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--page-plane); }
+  .viz-root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text-primary);
+    background: var(--page-plane);
+    min-height: 100vh;
+    padding: 20px 16px 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  header.app-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  header.app-header h1 { font-size: 22px; margin: 0 0 4px; }
+  header.app-header .sub { color: var(--text-secondary); font-size: 13px; }
+  .badge-row { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 8px 14px; border: 1px solid var(--border);
+    background: var(--surface-1); color: var(--text-primary);
+  }
+  .btn:hover { filter: brightness(0.97); }
+  :root:not([data-theme="light"]) .btn:hover { filter: brightness(1.15); }
+  .btn-primary { background: var(--series-1); color: #fff; border-color: transparent; }
+  .btn-ghost { background: transparent; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+  .pill {
+    display: inline-flex; align-items:center; gap:5px; font-size: 12px;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+    color: var(--text-secondary); background: var(--surface-1);
+  }
+  .pill.live { color: var(--status-good); border-color: var(--status-good); }
+  .pill.readonly { color: var(--status-warning); border-color: var(--status-warning); }
+  .pill.local { color: var(--text-muted); }
+
+  .tabs {
+    display: flex; gap: 4px; border-bottom: 1px solid var(--gridline);
+    margin-bottom: 18px; overflow-x: auto;
+  }
+  .tab {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 10px 14px; border: none; background: none; color: var(--text-secondary);
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--series-1); }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card .desc { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 14px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; }
+  .stat-tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .stat-tile .label { font-size: 12px; color: var(--text-secondary); }
+  .stat-tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .stat-tile .value.good { color: var(--status-good); }
+  .stat-tile .value.critical { color: var(--status-critical); }
+
+  .table-scroll { overflow-x: auto; }
+  table.ind-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  table.ind-table th, table.ind-table td {
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--gridline);
+    vertical-align: middle;
+  }
+  table.ind-table th { color: var(--text-muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .02em; }
+  table.ind-table tr.row-clickable { cursor: pointer; }
+  table.ind-table tr.row-clickable:hover { background: var(--gridline); }
+  table.ind-table tr.selected { background: var(--gridline); }
+  td.num { font-variant-numeric: tabular-nums; }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; }
+  .badge.good { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 14%, transparent); }
+  .badge.critical { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 14%, transparent); }
+  .badge.neutral { color: var(--text-muted); background: var(--gridline); }
+
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 14px; align-items:center; }
+
+  .chart-panel { margin-top: 16px; border-top: 1px dashed var(--gridline); padding-top: 14px; }
+  .chart-panel .chart-head { display:flex; justify-content: space-between; align-items:flex-start; gap: 12px; margin-bottom: 6px;}
+  .chart-panel h3 { font-size: 14px; margin: 0; }
+  .chart-svg-wrap { position: relative; overflow-x: auto; }
+  .tooltip {
+    position: fixed; pointer-events: none; background: var(--text-primary); color: var(--page-plane);
+    font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 50; display:none; line-height:1.4;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); display:flex;
+    align-items:center; justify-content:center; z-index: 100; padding: 20px;
+  }
+  .modal { background: var(--surface-1); border-radius: 12px; padding: 20px; width: 100%; max-width: 560px;
+    max-height: 86vh; overflow-y: auto; border: 1px solid var(--border); }
+  .modal h2 { margin-top:0; font-size:16px; }
+  .field-row { display:flex; justify-content: space-between; align-items:center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--gridline); }
+  .field-row label { font-size: 12.5px; color: var(--text-secondary); flex: 1; }
+  .field-row .target-hint { font-size: 11px; color: var(--text-muted); }
+  .field-row input[type=number], .field-row input[type=text] {
+    width: 110px; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--page-plane); color: var(--text-primary);
+  }
+  input[type=month], input[type=text], input[type=password], select {
+    font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--page-plane); color: var(--text-primary);
+  }
+  .modal-actions { display:flex; justify-content:flex-end; gap: 8px; margin-top: 16px; }
+  .note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+  .err { color: var(--status-critical); font-size: 12.5px; margin-top: 6px; }
+
+  .legend-row { display:flex; align-items:center; gap:6px; font-size:12px; color: var(--text-secondary); }
+  .legend-swatch { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .legend-dash { width:16px; height:0; border-top: 2px dashed var(--status-good); display:inline-block; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="wrap" id="app"></div>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+<script id="state-data" type="application/json">{"facility":"Nyakyera Health Centre III","settings":{"pin":"2026"},"meta":{"lastUpdatedBy":null,"lastUpdatedAt":null},"data":{}}</script>
+<script id="app-script">
+(function () {
+  "use strict";
+
+  /* ---------- static indicator definitions ---------- */
+
+  var CATS = {
+    rbf: {
+      label: "RBF Monthly Indicators",
+      shortLabel: "RBF Monthly",
+      periodType: "month",
+      indicators: [
+        { id: "anc1", name: "ANC 1st contacts/visits – women in 1st trimester" },
+        { id: "malaria", name: "Confirmed malaria cases treated" },
+        { id: "ipt3", name: "Pregnant women who received IPT3" },
+        { id: "mr2", name: "Measles (MR2)" },
+        { id: "diabetes", name: "Diabetes mellitus" },
+        { id: "births", name: "Births in the unit – live births total" },
+        { id: "cocs", name: "Combined Oral Contraceptive Pills (COCs)" },
+        { id: "pop", name: "Progesterone Only Pills (POP)" },
+        { id: "dmpa_im", name: "Injectable DMPA Intramuscular (3 months)" },
+        { id: "dmpa_sc_pa", name: "Injectable DMPA Subcutaneous (3 months) – PA" },
+        { id: "dmpa_sc_si", name: "Injectable DMPA Subcutaneous (3 months) – SI" },
+        { id: "implant3", name: "3-year Implant" },
+        { id: "implant5", name: "5-year Implant (FP07)" },
+        { id: "iud", name: "IUD Copper-T" },
+        { id: "dental", name: "Dental caries" },
+        { id: "urination", name: "Difficulty in urination" },
+        { id: "hypertension", name: "Hypertension" }
+      ]
+    },
+    hiv: {
+      label: "Quarterly HIV / TB / VHT Indicators",
+      shortLabel: "HIV/TB/VHT Quarterly",
+      periodType: "quarter",
+      indicators: [
+        { id: "art_new_same_q", name: "Newly identified positives initiated on ART (same quarter)" },
+        { id: "tb_bact_confirmed", name: "Bacteriologically confirmed PTB (New & Relapse) – outcomes" },
+        { id: "tb_clinical", name: "Clinically diagnosed PTB (New & Relapse) – outcomes" },
+        { id: "tb_extrapulmonary", name: "Extra-pulmonary TB (New & Relapse) – outcomes" },
+        { id: "vht_reports", name: "VHTs attached to facility that submitted a report" }
+      ]
+    },
+    pepfar: {
+      label: "PEPFAR Targets vs Achieved",
+      shortLabel: "PEPFAR Targets",
+      periodType: "month",
+      indicators: [
+        { id: "prep_pct", name: "% of eligible initiated on PrEP", op: ">=", value: 85, pct: true },
+        { id: "prep_new", name: "PrEP_NEW", op: ">=", value: 33, pct: false },
+        { id: "prep_ct", name: "PrEP_CT", op: ">=", value: 23, pct: false },
+        { id: "hts_tst", name: "HTS_TST", op: ">=", value: 304, pct: false },
+        { id: "hts_tst_pos", name: "HTS_TST_POS", op: ">=", value: 13, pct: false },
+        { id: "hts_index", name: "HTS_INDEX", op: ">=", value: 69, pct: false },
+        { id: "hts_index_pos", name: "HTS_INDEX_POS", op: ">=", value: 4, pct: false },
+        { id: "index_yield", name: "Index Testing Yield", op: ">=", value: 4, pct: true },
+        { id: "tx_new", name: "TX_NEW", op: ">=", value: 13, pct: false },
+        { id: "linkage", name: "Linkage", op: ">=", value: 95, pct: true },
+        { id: "iit", name: "IIT (Interruption in Treatment)", op: "<", value: 1, pct: true },
+        { id: "vlc_overall", name: "Overall VLC", op: ">=", value: 95, pct: true },
+        { id: "vlc_u15", name: "VLC (<15yrs)", op: ">=", value: 95, pct: true },
+        { id: "vlc_pmtct", name: "VLC (PMTCT)", op: ">=", value: 95, pct: true },
+        { id: "vls_overall", name: "Overall VLS", op: ">=", value: 95, pct: true },
+        { id: "vls_u15", name: "VLS (<15yrs)", op: ">=", value: 95, pct: true },
+        { id: "vls_pmtct", name: "VLS (PMTCT)", op: ">=", value: 95, pct: true },
+        { id: "all_services", name: "All Services", op: ">=", value: 95, pct: true },
+        { id: "eid_2m", name: "EID ≤ 2 Months", op: ">=", value: 75, pct: true },
+        { id: "emtct", name: "eMTCT Rate", op: "<", value: 2.5, pct: true },
+        { id: "tpt", name: "Eligible PLHIV enrolled on TPT", op: ">=", value: 85, pct: true },
+        { id: "tb_new_relapse", name: "New & Relapse TB Cases", op: ">=", value: 15, pct: false },
+        { id: "dr_tb", name: "DR TB Cases", op: ">=", value: 0, pct: false },
+        { id: "xray", name: "Clients screened using Digital X-Ray", op: ">=", value: 0, pct: false },
+        { id: "ds_tb_success", name: "DS-TB Treatment Success Rate", op: ">=", value: 88, pct: true },
+        { id: "dr_tb_success", name: "DR-TB Treatment Success Rate", op: ">=", value: 90, pct: true },
+        { id: "maternal_review", name: "Maternal Deaths Reviews within 7 days", op: ">=", value: 90, pct: true },
+        { id: "mr1_coverage", name: "MR1 Coverage", op: ">=", value: 85, pct: true },
+        { id: "hmis_105_6", name: "HMIS 105-6 Completeness", op: ">=", value: 90, pct: true },
+        { id: "hmis_033b", name: "HMIS 033b Reporting", op: ">=", value: 95, pct: true }
+      ]
+    }
+  };
+
+  var CAT_ORDER = ["rbf", "hiv", "pepfar"];
+  var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  /* ---------- state + capability plumbing ---------- */
+
+  var STATE = JSON.parse(document.getElementById("state-data").textContent);
+  var CSS_SRC = document.getElementById("app-style").textContent;
+  var JS_SRC = document.getElementById("app-script").textContent;
+
+  var ui = { tab: "overview", selected: {}, unlocked: false, writable: null, artifactApi: undefined };
+
+  function buildDocument(state) {
+    return "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n" +
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+      "<title>Nyakyera Dashboard</title>\n" +
+      "<style id=\"app-style\">" + CSS_SRC + "</style>\n</head>\n<body>\n" +
+      "<div class=\"viz-root\"><div class=\"wrap\" id=\"app\"></div><div class=\"tooltip\" id=\"tooltip\"></div></div>\n" +
+      "<script id=\"state-data\" type=\"application/json\">" + JSON.stringify(state).replace(/</g, "\\u003c") + "<\/script>\n" +
+      "<script id=\"app-script\">" + JS_SRC + "<\/script>\n</body>\n</html>";
+  }
+
+  async function getArtifactApi() {
+    if (ui.artifactApi !== undefined) return ui.artifactApi;
+    try {
+      if (window.claude && typeof window.claude.use === "function") {
+        ui.artifactApi = await window.claude.use("artifact");
+      } else {
+        ui.artifactApi = null;
+      }
+    } catch (e) { ui.artifactApi = null; }
+    return ui.artifactApi;
+  }
+
+  function localSave(state) {
+    try { localStorage.setItem("nyakyera_dashboard_state", JSON.stringify(state)); } catch (e) {}
+  }
+  function localLoad() {
+    try {
+      var raw = localStorage.getItem("nyakyera_dashboard_state");
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  async function persist(newState, who) {
+    newState.meta.lastUpdatedBy = who || "Unknown";
+    newState.meta.lastUpdatedAt = new Date().toISOString();
+    var api = await getArtifactApi();
+    if (!api) {
+      STATE = newState;
+      localSave(STATE);
+      render();
+      showBanner("Saved on this device only — live shared sync isn't available in this view.", "local");
+      return;
+    }
+    try {
+      await api.publish(buildDocument(newState));
+      // success: this view reloads automatically.
+    } catch (err) {
+      var code = err && err.code;
+      if (code === "not_writer" || code === "not_granted" || code === "capability_disabled" || code === "not_declared") {
+        ui.writable = false;
+        STATE = newState; // keep locally so at least this viewer sees their attempted edit was blocked
+        showBanner("This view is read-only — you don't have edit access to this dashboard. Ask the owner to share it with edit access.", "readonly");
+        render();
+      } else if (code === "conflict") {
+        // another publish already landed; the view will reload to it.
+      } else {
+        showBanner("Couldn't save right now (" + (code || "error") + "). Please try again.", "readonly");
+      }
+    }
+  }
+
+  var bannerMsg = null, bannerKind = null;
+  function showBanner(msg, kind) { bannerMsg = msg; bannerKind = kind; }
+
+  /* ---------- helpers: periods, targets, math ---------- */
+
+  function ensureCatData(cat) {
+    if (!STATE.data[cat]) STATE.data[cat] = { periods: [], values: {} };
+    return STATE.data[cat];
+  }
+
+  function periodLabel(cat, key) {
+    var pt = CATS[cat].periodType;
+    if (pt === "month") {
+      var parts = key.split("-");
+      var y = parts[0], m = parseInt(parts[1], 10);
+      return MONTH_NAMES[m - 1] + " " + y;
+    } else {
+      var p = key.split("-Q");
+      var y2 = p[0], q = parseInt(p[1], 10);
+      var ranges = { 1: "Jan–Mar", 2: "Apr–Jun", 3: "Jul–Sep", 4: "Oct–Dec" };
+      return "Q" + q + " " + y2 + " (" + ranges[q] + ")";
+    }
+  }
+
+  function sortedPeriods(cat) {
+    var arr = ensureCatData(cat).periods.slice();
+    arr.sort();
+    return arr;
+  }
+
+  function latestPeriod(cat) {
+    var p = sortedPeriods(cat);
+    return p.length ? p[p.length - 1] : null;
+  }
+
+  function getValue(cat, period, indId) {
+    var d = ensureCatData(cat);
+    if (!d.values[period]) return null;
+    var v = d.values[period][indId];
+    return (v === undefined || v === null || v === "") ? null : Number(v);
+  }
+
+  function evalStatus(ind, val) {
+    if (val === null || val === undefined) return null;
+    if (ind.op === ">=" && ind.value === 0) return null; // not a meaningful pass/fail
+    switch (ind.op) {
+      case ">=": return val >= ind.value;
+      case "<=": return val <= ind.value;
+      case ">": return val > ind.value;
+      case "<": return val < ind.value;
+      default: return null;
+    }
+  }
+
+  function targetDisplay(ind) {
+    var opSym = { ">=": "≥", "<=": "≤", ">": ">", "<": "<" }[ind.op] || "";
+    return opSym + ind.value + (ind.pct ? "%" : "");
+  }
+
+  function fmtVal(v, ind) {
+    if (v === null || v === undefined) return "—";
+    var s = (Math.round(v * 100) / 100).toLocaleString();
+    return ind && ind.pct ? s + "%" : s;
+  }
+
+  function niceMax(v) {
+    if (v <= 0) return 10;
+    var mag = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / mag;
+    var niced = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return niced * mag;
+  }
+
+  /* ---------- rendering ---------- */
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      if (k === "class") e.className = attrs[k];
+      else if (k === "html") e.innerHTML = attrs[k];
+      else if (k.indexOf("on") === 0 && typeof attrs[k] === "function") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+
+  function sparklineSVG(values, w, h) {
+    w = w || 110; h = h || 30;
+    var pts = values.map(function (v, i) { return { i: i, v: v }; }).filter(function (p) { return p.v !== null; });
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", w); svg.setAttribute("height", h);
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    if (pts.length === 0) return svg;
+    var vals = pts.map(function (p) { return p.v; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min === max) { min = min - 1; max = max + 1; }
+    var n = values.length;
+    function x(i) { return n <= 1 ? w / 2 : (i / (n - 1)) * (w - 8) + 4; }
+    function y(v) { return h - 4 - ((v - min) / (max - min)) * (h - 8); }
+    if (pts.length > 1) {
+      var d = pts.map(function (p, idx) { return (idx === 0 ? "M" : "L") + x(p.i).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" ");
+      var path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "var(--series-1)");
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      svg.appendChild(path);
+    }
+    var last = pts[pts.length - 1];
+    var dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", x(last.i)); dot.setAttribute("cy", y(last.v));
+    dot.setAttribute("r", "3.5"); dot.setAttribute("fill", "var(--series-1)");
+    dot.setAttribute("stroke", "var(--surface-1)"); dot.setAttribute("stroke-width", "2");
+    svg.appendChild(dot);
+    return svg;
+  }
+
+  function detailChartSVG(cat, ind) {
+    var periods = sortedPeriods(cat);
+    var w = 640, h = 260, padL = 44, padR = 20, padT = 16, padB = 34;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "100%"); svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
+
+    var vals = periods.map(function (p) { return getValue(cat, p, ind.id); });
+    var known = vals.filter(function (v) { return v !== null; });
+    var dataMax = known.length ? Math.max.apply(null, known) : 10;
+    var axisMax = niceMax(Math.max(dataMax, ind.value || 0, 1) * 1.15);
+    var ticks = 4;
+
+    function x(i) { return periods.length <= 1 ? padL + plotW / 2 : padL + (i / (periods.length - 1)) * plotW; }
+    function y(v) { return padT + plotH - (v / axisMax) * plotH; }
+
+    // gridlines + y labels
+    for (var t = 0; t <= ticks; t++) {
+      var val = (axisMax / ticks) * t;
+      var yy = y(val);
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", padL); line.setAttribute("x2", w - padR);
+      line.setAttribute("y1", yy); line.setAttribute("y2", yy);
+      line.setAttribute("stroke", "var(--gridline)"); line.setAttribute("stroke-width", "1");
+      svg.appendChild(line);
+      var lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", padL - 8); lbl.setAttribute("y", yy + 4);
+      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "10.5");
+      lbl.setAttribute("fill", "var(--text-muted)");
+      lbl.textContent = Math.round(val * 10) / 10 + (ind.pct ? "%" : "");
+      svg.appendChild(lbl);
+    }
+
+    // target reference line
+    if (!(ind.op === ">=" && ind.value === 0)) {
+      var ty = y(ind.value);
+      var tline = document.createElementNS(ns, "line");
+      tline.setAttribute("x1", padL); tline.setAttribute("x2", w - padR);
+      tline.setAttribute("y1", ty); tline.setAttribute("y2", ty);
+      tline.setAttribute("stroke", "var(--status-good)"); tline.setAttribute("stroke-width", "1.5");
+      tline.setAttribute("stroke-dasharray", "4 3");
+      svg.appendChild(tline);
+      var tlbl = document.createElementNS(ns, "text");
+      tlbl.setAttribute("x", w - padR); tlbl.setAttribute("y", ty - 5);
+      tlbl.setAttribute("text-anchor", "end"); tlbl.setAttribute("font-size", "10.5");
+      tlbl.setAttribute("fill", "var(--status-good)");
+      tlbl.textContent = "Target " + targetDisplay(ind);
+      svg.appendChild(tlbl);
+    }
+
+    // x labels (sparse if many)
+    var stride = Math.ceil(periods.length / 8) || 1;
+    periods.forEach(function (p, i) {
+      if (i % stride !== 0 && i !== periods.length - 1) return;
+      var lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", x(i)); lbl.setAttribute("y", h - padB + 16);
+      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "10");
+      lbl.setAttribute("fill", "var(--text-muted)");
+      lbl.textContent = periodLabel(cat, p).replace(/ \(.+\)/, "");
+      svg.appendChild(lbl);
+    });
+
+    // line
+    var known2 = periods.map(function (p, i) { return { i: i, v: getValue(cat, p, ind.id) }; }).filter(function (p) { return p.v !== null; });
+    if (known2.length > 1) {
+      var d = known2.map(function (p, idx) { return (idx === 0 ? "M" : "L") + x(p.i).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" ");
+      var path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d); path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "var(--series-1)"); path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round");
+      svg.appendChild(path);
+    }
+
+    // points + hover targets
+    var tooltip = document.getElementById("tooltip");
+    known2.forEach(function (p) {
+      var cx = x(p.i), cy = y(p.v);
+      var status = evalStatus(ind, p.v);
+      var color = status === true ? "var(--status-good)" : status === false ? "var(--status-critical)" : "var(--series-1)";
+      var dot = document.createElementNS(ns, "circle");
+      dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("r", "4.5");
+      dot.setAttribute("fill", color); dot.setAttribute("stroke", "var(--surface-1)"); dot.setAttribute("stroke-width", "2");
+      svg.appendChild(dot);
+      var hit = document.createElementNS(ns, "circle");
+      hit.setAttribute("cx", cx); hit.setAttribute("cy", cy); hit.setAttribute("r", "12");
+      hit.setAttribute("fill", "transparent");
+      hit.addEventListener("mousemove", function (evt) {
+        tooltip.style.display = "block";
+        tooltip.style.left = (evt.clientX + 14) + "px";
+        tooltip.style.top = (evt.clientY + 14) + "px";
+        var statusTxt = status === true ? " ✓ meets target" : status === false ? " ✗ below target" : "";
+        tooltip.textContent = periodLabel(cat, periods[p.i]) + ": " + fmtVal(p.v, ind) + statusTxt;
+      });
+      hit.addEventListener("mouseleave", function () { tooltip.style.display = "none"; });
+      svg.appendChild(hit);
+    });
+
+    if (known2.length === 0) {
+      var empty = document.createElementNS(ns, "text");
+      empty.setAttribute("x", w / 2); empty.setAttribute("y", h / 2);
+      empty.setAttribute("text-anchor", "middle"); empty.setAttribute("font-size", "12");
+      empty.setAttribute("fill", "var(--text-muted)");
+      empty.textContent = "No data yet for this indicator.";
+      svg.appendChild(empty);
+    }
+
+    return svg;
+  }
+
+  function render() {
+    var app = document.getElementById("app");
+    app.innerHTML = "";
+    app.appendChild(renderHeader());
+    if (bannerMsg) app.appendChild(renderBanner());
+    app.appendChild(renderTabs());
+    if (ui.tab === "overview") app.appendChild(renderOverview());
+    else app.appendChild(renderCategory(ui.tab));
+  }
+
+  function renderBanner() {
+    var kindColor = bannerKind === "local" ? "var(--text-muted)" : "var(--status-warning)";
+    var box = el("div", { class: "card", style: "border-color:" + kindColor + ";" }, [
+      el("div", { style: "font-size:13px; color: var(--text-primary);" }, [bannerMsg])
+    ]);
+    return box;
+  }
+
+  function renderHeader() {
+    var apiKnown = ui.artifactApi;
+    var pillClass = apiKnown ? "pill live" : "pill local";
+    var pillText = apiKnown ? "Live shared view" : "Local device only";
+    if (ui.writable === false) { pillClass = "pill readonly"; pillText = "Read-only"; }
+
+    var right = el("div", { class: "badge-row" }, [
+      el("span", { class: pillClass }, [pillText]),
+      ui.unlocked
+        ? el("button", { class: "btn btn-sm", onclick: function () { ui.unlocked = false; render(); } }, ["Lock editing"])
+        : el("button", { class: "btn btn-primary btn-sm", onclick: openUnlockModal }, ["Unlock editing"])
+    ]);
+
+    return el("header", { class: "app-header" }, [
+      el("div", {}, [
+        el("h1", {}, [STATE.facility]),
+        el("div", { class: "sub" }, [
+          STATE.meta.lastUpdatedAt
+            ? "Last updated " + new Date(STATE.meta.lastUpdatedAt).toLocaleString() + " by " + STATE.meta.lastUpdatedBy
+            : "No updates recorded yet."
+        ])
+      ]),
+      right
+    ]);
+  }
+
+  function renderTabs() {
+    var tabs = [{ key: "overview", label: "Overview" }].concat(
+      CAT_ORDER.map(function (c) { return { key: c, label: CATS[c].shortLabel }; })
+    );
+    return el("div", { class: "tabs" }, tabs.map(function (t) {
+      return el("button", {
+        class: "tab" + (ui.tab === t.key ? " active" : ""),
+        onclick: function () { ui.tab = t.key; render(); }
+      }, [t.label]);
+    }));
+  }
+
+  function renderOverview() {
+    var frag = document.createDocumentFragment();
+    var totalIndicators = 0, metCount = 0, judgedCount = 0, periodsTotal = 0;
+    CAT_ORDER.forEach(function (cat) {
+      var d = ensureCatData(cat);
+      periodsTotal += d.periods.length;
+      var lp = latestPeriod(cat);
+      CATS[cat].indicators.forEach(function (ind) {
+        totalIndicators++;
+        if (cat === "pepfar" && lp) {
+          var v = getValue(cat, lp, ind.id);
+          var s = evalStatus(ind, v);
+          if (s !== null) { judgedCount++; if (s) metCount++; }
+        }
+      });
+    });
+
+    var stats = el("div", { class: "stat-grid" }, [
+      statTile("Indicators tracked", totalIndicators, null),
+      statTile("Reporting periods logged", periodsTotal, null),
+      statTile("PEPFAR targets met (latest month)", judgedCount ? (metCount + " / " + judgedCount) : "—",
+        judgedCount ? (metCount === judgedCount ? "good" : (metCount === 0 ? "critical" : null)) : null)
+    ]);
+
+    frag.appendChild(el("div", { class: "card" }, [
+      el("h2", {}, ["Facility performance overview"]),
+      el("p", { class: "desc" }, ["Snapshot across all three indicator sets. Open a tab below to add a new reporting period or drill into an indicator's trend."]),
+      stats
+    ]));
+
+    CAT_ORDER.forEach(function (cat) {
+      var d = ensureCatData(cat);
+      var lp = latestPeriod(cat);
+      frag.appendChild(el("div", { class: "card" }, [
+        el("h2", {}, [CATS[cat].label]),
+        el("p", { class: "desc" }, [
+          d.periods.length
+            ? (d.periods.length + " period" + (d.periods.length === 1 ? "" : "s") + " recorded · latest: " + periodLabel(cat, lp))
+            : "No data recorded yet."
+        ]),
+        el("button", { class: "btn btn-sm", onclick: function () { ui.tab = cat; render(); } }, ["Open →"])
+      ]));
+    });
+
+    return frag;
+  }
+
+  function statTile(label, value, cls) {
+    return el("div", { class: "stat-tile" }, [
+      el("div", { class: "label" }, [label]),
+      el("div", { class: "value" + (cls ? " " + cls : "") }, [String(value)])
+    ]);
+  }
+
+  function renderCategory(cat) {
+    var meta = CATS[cat];
+    var d = ensureCatData(cat);
+    var periods = sortedPeriods(cat);
+    var lp = latestPeriod(cat);
+    var frag = document.createDocumentFragment();
+
+    var toolbar = el("div", { class: "toolbar" }, [
+      ui.unlocked
+        ? el("button", { class: "btn btn-primary btn-sm", onclick: function () { openPeriodModal(cat); } }, ["+ Add / edit a period"])
+        : el("span", { class: "note" }, ["Unlock editing (top right) to add or update data."])
+    ]);
+
+    var card = el("div", { class: "card" }, [
+      el("h2", {}, [meta.label]),
+      el("p", { class: "desc" }, [
+        periods.length ? (periods.length + " period" + (periods.length === 1 ? "" : "s") + " recorded, " + periodLabel(cat, periods[0]) + " → " + periodLabel(cat, lp)) :
+        "No periods recorded yet — unlock editing to add the first one."
+      ]),
+      toolbar,
+      renderIndicatorTable(cat, periods, lp)
+    ]);
+    frag.appendChild(card);
+
+    var sel = ui.selected[cat];
+    if (sel) {
+      var ind = meta.indicators.filter(function (i) { return i.id === sel; })[0];
+      if (ind) {
+        var panel = el("div", { class: "chart-panel" }, [
+          el("div", { class: "chart-head" }, [
+            el("h3", {}, [ind.name + (cat === "pepfar" ? " · target " + targetDisplay(ind) : "")]),
+            el("button", { class: "btn btn-ghost btn-sm", onclick: function () { ui.selected[cat] = null; render(); } }, ["Close"])
+          ]),
+          el("div", { class: "chart-svg-wrap" }, [detailChartSVG(cat, ind)])
+        ]);
+        card.appendChild(panel);
+      }
+    }
+
+    return frag;
+  }
+
+  function renderIndicatorTable(cat, periods, lp) {
+    var meta = CATS[cat];
+    var showTarget = cat === "pepfar";
+    var head = el("tr", {}, [
+      el("th", {}, ["Indicator"]),
+      showTarget ? el("th", {}, ["Target"]) : null,
+      el("th", {}, ["Latest (" + (lp ? periodLabel(cat, lp) : "—") + ")"]),
+      showTarget ? el("th", {}, ["Status"]) : null,
+      el("th", {}, ["Trend"])
+    ].filter(Boolean));
+
+    var rows = meta.indicators.map(function (ind) {
+      var vals = periods.map(function (p) { return getValue(cat, p, ind.id); });
+      var latestVal = lp ? getValue(cat, lp, ind.id) : null;
+      var status = showTarget ? evalStatus(ind, latestVal) : null;
+      var badge = null;
+      if (showTarget) {
+        badge = status === true ? el("span", { class: "badge good" }, ["✓ Met"]) :
+          status === false ? el("span", { class: "badge critical" }, ["✗ Below"]) :
+          el("span", { class: "badge neutral" }, ["—"]);
+      }
+      var tr = el("tr", { class: "row-clickable" + (ui.selected[cat] === ind.id ? " selected" : ""), onclick: function () {
+        ui.selected[cat] = ui.selected[cat] === ind.id ? null : ind.id;
+        render();
+      } }, [
+        el("td", {}, [ind.name]),
+        showTarget ? el("td", { class: "num" }, [targetDisplay(ind)]) : null,
+        el("td", { class: "num" }, [fmtVal(latestVal, ind)]),
+        showTarget ? el("td", {}, [badge]) : null,
+        el("td", {}, [sparklineSVG(vals)])
+      ].filter(Boolean));
+      return tr;
+    });
+
+    return el("div", { class: "table-scroll" }, [
+      el("table", { class: "ind-table" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
+    ]);
+  }
+
+  /* ---------- modals ---------- */
+
+  function openModal(contentBuilder) {
+    var overlay = el("div", { class: "modal-overlay", onclick: function (e) { if (e.target === overlay) close(); } }, []);
+    var modal = el("div", { class: "modal" }, []);
+    overlay.appendChild(modal);
+    function close() { overlay.remove(); }
+    contentBuilder(modal, close);
+    document.body.appendChild(overlay);
+  }
+
+  function openUnlockModal() {
+    openModal(function (modal, close) {
+      var pinInput = el("input", { type: "password", placeholder: "PIN" });
+      var nameInput = el("input", { type: "text", placeholder: "Your name" });
+      var errBox = el("div", { class: "err" }, []);
+      modal.appendChild(el("h2", {}, ["Unlock editing"]));
+      modal.appendChild(el("p", { class: "note" }, [
+        "Enter the shared facility PIN to add or update indicator data. Anyone can still view the dashboard without a PIN."
+      ]));
+      modal.appendChild(el("div", { class: "field-row" }, [el("label", {}, ["Your name"]), nameInput]));
+      modal.appendChild(el("div", { class: "field-row" }, [el("label", {}, ["PIN"]), pinInput]));
+      modal.appendChild(errBox);
+      modal.appendChild(el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: close }, ["Cancel"]),
+        el("button", { class: "btn btn-primary", onclick: function () {
+          if (pinInput.value === STATE.settings.pin) {
+            ui.editorName = nameInput.value.trim() || "Facility staff";
+            ui.unlocked = true;
+            close();
+            render();
+          } else {
+            errBox.textContent = "Incorrect PIN.";
+          }
+        } }, ["Unlock"])
+      ]));
+      modal.appendChild(el("p", { class: "note" }, [
+        "Forgot the PIN, or want to change it? ",
+        el("a", { href: "#", onclick: function (e) { e.preventDefault(); close(); openChangePinModal(); } }, ["Change PIN"]),
+        " (requires the current PIN)."
+      ]));
+    });
+  }
+
+  function openChangePinModal() {
+    openModal(function (modal, close) {
+      var oldPin = el("input", { type: "password", placeholder: "Current PIN" });
+      var newPin = el("input", { type: "password", placeholder: "New PIN" });
+      var errBox = el("div", { class: "err" }, []);
+      modal.appendChild(el("h2", {}, ["Change shared PIN"]));
+      modal.appendChild(el("div", { class: "field-row" }, [el("label", {}, ["Current PIN"]), oldPin]));
+      modal.appendChild(el("div", { class: "field-row" }, [el("label", {}, ["New PIN"]), newPin]));
+      modal.appendChild(errBox);
+      modal.appendChild(el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: close }, ["Cancel"]),
+        el("button", { class: "btn btn-primary", onclick: function () {
+          if (oldPin.value !== STATE.settings.pin) { errBox.textContent = "Current PIN is incorrect."; return; }
+          if (!newPin.value.trim()) { errBox.textContent = "Enter a new PIN."; return; }
+          var next = JSON.parse(JSON.stringify(STATE));
+          next.settings.pin = newPin.value.trim();
+          close();
+          persist(next, ui.editorName || "Facility staff");
+        } }, ["Save new PIN"])
+      ]));
+    });
+  }
+
+  function openPeriodModal(cat) {
+    var meta = CATS[cat];
+    var d = ensureCatData(cat);
+    var periods = sortedPeriods(cat);
+
+    openModal(function (modal, close) {
+      modal.appendChild(el("h2", {}, ["Add / edit period — " + meta.label]));
+
+      var existingSelect = periods.length ? el("select", {}, [el("option", { value: "" }, ["— New period —"])].concat(
+        periods.map(function (p) { return el("option", { value: p }, [periodLabel(cat, p)]); })
+      )) : null;
+
+      var monthInput = meta.periodType === "month" ? el("input", { type: "month" }) : null;
+      var yearInput = meta.periodType === "quarter" ? el("input", { type: "number", placeholder: "Year", style: "width:90px;" }) : null;
+      var quarterSelect = meta.periodType === "quarter" ? el("select", {}, [1, 2, 3, 4].map(function (q) {
+        return el("option", { value: q }, ["Q" + q]);
+      })) : null;
+
+      var pickerRow = el("div", { class: "field-row" }, [
+        el("label", {}, ["Period"]),
+        el("div", { style: "display:flex; gap:6px; align-items:center;" }, [
+          meta.periodType === "month" ? monthInput : el("span", {}, []),
+          yearInput, quarterSelect
+        ].filter(Boolean))
+      ]);
+      modal.appendChild(pickerRow);
+      if (existingSelect) {
+        modal.appendChild(el("div", { class: "field-row" }, [el("label", {}, ["Or edit existing period"]), existingSelect]));
+      }
+
+      var fieldsContainer = el("div", {}, []);
+      modal.appendChild(fieldsContainer);
+      var errBox = el("div", { class: "err" }, []);
+      modal.appendChild(errBox);
+
+      var inputs = {};
+      function buildFields(periodKey) {
+        fieldsContainer.innerHTML = "";
+        inputs = {};
+        var existingVals = (periodKey && d.values[periodKey]) || {};
+        meta.indicators.forEach(function (ind) {
+          var input = el("input", { type: "number", step: "any" });
+          if (existingVals[ind.id] !== undefined && existingVals[ind.id] !== null) input.value = existingVals[ind.id];
+          inputs[ind.id] = input;
+          var hint = cat === "pepfar" ? el("div", { class: "target-hint" }, ["target " + targetDisplay(ind)]) : null;
+          fieldsContainer.appendChild(el("div", { class: "field-row" }, [
+            el("label", {}, [ind.name, hint].filter(Boolean)),
+            input
+          ]));
+        });
+      }
+      buildFields(null);
+
+      if (existingSelect) {
+        existingSelect.addEventListener("change", function () {
+          if (existingSelect.value) {
+            buildFields(existingSelect.value);
+            if (meta.periodType === "month") monthInput.value = existingSelect.value;
+            else {
+              var parts = existingSelect.value.split("-Q");
+              yearInput.value = parts[0]; quarterSelect.value = parts[1];
+            }
+          } else {
+            buildFields(null);
+          }
+        });
+      }
+
+      modal.appendChild(el("div", { class: "modal-actions" }, [
+        el("button", { class: "btn btn-ghost", onclick: close }, ["Cancel"]),
+        el("button", { class: "btn btn-primary", onclick: function () {
+          var key;
+          if (meta.periodType === "month") {
+            if (!monthInput.value) { errBox.textContent = "Choose a month."; return; }
+            key = monthInput.value;
+          } else {
+            if (!yearInput.value) { errBox.textContent = "Enter a year."; return; }
+            key = yearInput.value + "-Q" + quarterSelect.value;
+          }
+          var values = {};
+          var any = false;
+          meta.indicators.forEach(function (ind) {
+            var raw = inputs[ind.id].value;
+            if (raw !== "") { values[ind.id] = Number(raw); any = true; }
+          });
+          if (!any) { errBox.textContent = "Enter at least one value."; return; }
+
+          var next = JSON.parse(JSON.stringify(STATE));
+          var nd = next.data[cat];
+          if (nd.periods.indexOf(key) === -1) nd.periods.push(key);
+          nd.values[key] = values;
+          close();
+          persist(next, ui.editorName || "Facility staff");
+        } }, ["Save period"])
+      ]));
+    });
+  }
+
+  /* ---------- boot ---------- */
+
+  var LIVE_DASHBOARD_URL = "https://claude.ai/code/artifact/4613a98a-c573-46de-8cd5-ea3589dde384";
+
+  function boot() {
+    if (!STATE.data) STATE.data = {};
+    CAT_ORDER.forEach(ensureCatData);
+    var local = localLoad();
+    getArtifactApi().then(function (api) {
+      if (!api) {
+        if (local && local.meta && (!STATE.meta.lastUpdatedAt || local.meta.lastUpdatedAt > STATE.meta.lastUpdatedAt)) {
+          STATE = local;
+        }
+        showBanner("You're viewing a static backup mirror — edits here save only to this browser, not to other viewers. For live updates everyone at the facility can see, use the shared dashboard: " + LIVE_DASHBOARD_URL, "local");
+      }
+      render();
+    });
+    render();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

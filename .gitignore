@@ -1,0 +1,8 @@
+# Office lock/temp files
+~$*.xls
+~$*.xlsx
+~$*.doc
+~$*.docx
+~$*.ppt
+~$*.pptx
+.~lock.*
